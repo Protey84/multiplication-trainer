@@ -68,7 +68,7 @@ class MultiplicationTrainer:
         ttk.Label(count_frame, text="Количество примеров:").pack(side="left")
         self.count_var = tk.IntVar(value=15)
         count_spinbox = ttk.Spinbox(count_frame, from_=5, to=50, textvariable=self.count_var, width=10)
-        count_spinbox.pack(side=tk.LEFT, padx=5)
+        count_spinbox.pack(side="left", padx=5)
 
         start_btn = ttk.Button(self.root, text="Начать тренировку", command=self.start_training)
         start_btn.pack(pady=20)
@@ -166,10 +166,10 @@ class MultiplicationTrainer:
         input_frame = ttk.Frame(self.root)
         input_frame.pack(pady=10)
 
-        ttk.Label(input_frame, text="Ответ:").pack(side=tk.LEFT)
+        ttk.Label(input_frame, text="Ответ:").pack(side="left")
         self.answer_var = tk.StringVar()
         self.answer_entry = ttk.Entry(input_frame, textvariable=self.answer_var, width=10, font=("Arial", 14))
-        self.answer_entry.pack(side=tk.LEFT, padx=5)
+        self.answer_entry.pack(side="left", padx=5)
 
         self.answer_entry.bind("<Return>", self.check_answer)
 
