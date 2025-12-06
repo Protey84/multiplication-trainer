@@ -65,7 +65,7 @@ class MultiplicationTrainer:
 
         count_frame = ttk.Frame(self.root)
         count_frame.pack(pady=10)
-        ttk.Label(count_frame, text="Количество примеров:").pack(side=tk.LEFT)
+        ttk.Label(count_frame, text="Количество примеров:").pack(side="left")
         self.count_var = tk.IntVar(value=15)
         count_spinbox = ttk.Spinbox(count_frame, from_=5, to=50, textvariable=self.count_var, width=10)
         count_spinbox.pack(side=tk.LEFT, padx=5)
@@ -308,11 +308,11 @@ class MultiplicationTrainer:
             print("Ошибка сохранения статистики:", e)
 
     def show_stats_graph(self):
-        """Отображает график процентов неправильных ответов по тренировкам из базы данных"""
+        """Отображает графики: процент ошибок и среднее время на пример"""
         try:
             conn = sqlite3.connect(self.db_file)
             cursor = conn.cursor()
-            cursor.execute("SELECT timestamp, percent_wrong FROM statistics ORDER BY timestamp")
+            cursor.execute("SELECT timestamp, total, wrong, duration_min FROM statistics ORDER BY timestamp")
             rows = cursor.fetchall()
             conn.close()
         except Exception as e:
@@ -325,22 +325,43 @@ class MultiplicationTrainer:
 
         # Собираем данные
         dates = [row[0] for row in rows]
-        percents = [row[1] for row in rows]
+        totals = [row[1] for row in rows]
+        wrongs = [row[2] for row in rows]
+        durations = [row[3] for row in rows]
 
-        # Построение графика
-        fig, ax = plt.subplots(figsize=(8, 5))
-        ax.plot(dates, percents, marker='o', linestyle='-', color='red')
-        ax.set_title("Процент неправильных ответов по тренировкам")
-        ax.set_xlabel("Дата")
-        ax.set_ylabel("Процент ошибок (%)")
-        ax.grid(True)
+        # Вычисляем процент ошибок и время на пример
+        percent_wrong = [(wrongs[i] / totals[i]) * 100 if totals[i] > 0 else 0 for i in range(len(totals))]
+        time_per_question = [durations[i] * 60 / totals[i] for i in range(len(totals))]  # в секундах
+
+        # Построение графиков
+        fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(9, 7), sharex=True)
+
+        # График 1: Процент ошибок
+        ax1.plot(dates, percent_wrong, marker='o', linestyle='-', color='red')
+        ax1.set_title("Процент неправильных ответов")
+        ax1.set_ylabel("Ошибки (%)")
+        ax1.grid(True)
+        ax1.set_ylim(0, 100)
+
+        # График 2: Время на один пример
+        ax2.plot(dates, time_per_question, marker='s', linestyle='-', color='blue')
+        ax2.set_title("Среднее время на один пример")
+        ax2.set_xlabel("Дата и время тренировки")
+        ax2.set_ylabel("Время (сек)")
+        ax2.grid(True)
+
+        # Подписи по оси X
         plt.xticks(rotation=45)
 
-        # Отображаем график в Tkinter
-        graph_window = tk.Toplevel(self.root)
-        graph_window.title("График статистики")
-        graph_window.geometry("800x600")
+        # Автоматическая подгонка
+        plt.tight_layout()
 
+        # Окно для графика
+        graph_window = tk.Toplevel(self.root)
+        graph_window.title("Графики статистики")
+        graph_window.geometry("900x700")
+
+        # Встраиваем график
         canvas = FigureCanvasTkAgg(fig, master=graph_window)
         canvas.draw()
         canvas.get_tk_widget().pack(expand=True, fill="both")
@@ -348,7 +369,7 @@ class MultiplicationTrainer:
         # Кнопка закрытия
         ttk.Button(graph_window, text="Закрыть", command=graph_window.destroy).pack(pady=5)
 
-        # Освобождаем память
+        # Очистка памяти при закрытии
         def on_close():
             plt.close(fig)
             graph_window.destroy()
